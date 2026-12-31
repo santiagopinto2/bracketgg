@@ -121,6 +121,30 @@ for (const c of fixture.cases) {
         noSeeds.unplaced === null && noSeeds.missing.seeds.has('1560209') && noSeeds.filled === 0, { unplaced: noSeeds.unplaced, seeds: [...noSeeds.missing.seeds] });
 }
 
+// Round names (final-rounds.ts): P+ Cashbox's Brawl Top 8 as start.gg sent it on 2026-12-30, one seed still
+// empty and every winners round named by its number, the grand final and its reset alike
+{
+    const { nameFinalRounds } = await import('../src/app/services/final-rounds.ts');
+    const s = (id, round, fullRoundText, ...slots) => ({ id, round, fullRoundText, slots: slots.map(([prereqId, prereqPlacement]) =>
+        ({ prereqType: prereqPlacement ? 'set' : 'seed', prereqId: String(prereqId), prereqPlacement: prereqPlacement ?? null, entrant: null })) });
+    const top8 = () => [
+        s(72, -6, 'Losers Final', [56, 2], [71, 1]), s(71, -5, 'Losers Semi-Final', [69, 1], [70, 1]),
+        s(69, -4, 'Losers Quarter-Final', [55, 2], [67, 1]), s(70, -4, 'Losers Quarter-Final', [54, 2], [68, 1]),
+        s(67, -3, 'Losers Round 1', [63, 1], [64, 1]), s(68, -3, 'Losers Round 1', [65, 1], [66, 1]),
+        s(54, 1, 'Winners Round 1', [75], [78]), s(55, 1, 'Winners Round 1', [76], [77]),
+        s(56, 2, 'Winners Round 2', [54, 1], [55, 1]), s(57, 3, 'Winners Round 3', [56, 1], [72, 1]),
+        s(58, 3, 'Winners Round 3', [57, 1], [57, 2]),
+    ];
+    const names = sets => { nameFinalRounds(sets); return sets.map(set => `${set.id} ${set.fullRoundText}`); };
+    const got = names(top8());
+    check('a top 8 with numbered winners rounds: named semi-finals, final, grand final, and reset from its links; the losers side keeps its names',
+        got.slice(6).join() === '54 Winners Semi-Final,55 Winners Semi-Final,56 Winners Final,57 Grand Final,58 Grand Final Reset'
+        && got.slice(0, 6).join() === top8().slice(0, 6).map(set => `${set.id} ${set.fullRoundText}`).join(), got);
+    const pool = top8().filter(set => ![57, 58].includes(set.id));
+    const before = pool.map(set => `${set.id} ${set.fullRoundText}`).join();
+    check('a pool that stops before the grand final keeps start.gg\'s names', names(pool).join() === before, pool.map(set => set.fullRoundText));
+}
+
 check('"Project from pools" may send at most 60 requests a click', PROJECTION_MAX_REQUESTS === 60, PROJECTION_MAX_REQUESTS);
 
 report.passed = report.checks.every(c => c.ok);

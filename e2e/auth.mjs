@@ -318,15 +318,33 @@ try {
         fake.refreshMode = 'reject';
         fake.revoked.add('Bearer user-access-5');
         const mark = fake.gql.length;
+        // The slowest order: the page's session check is answered "logged in" before start.gg refuses the
+        // token, and that answer reaches the page only after the refusal has
+        let checked, release;
+        const sessionChecked = new Promise(resolve => checked = resolve), released = new Promise(resolve => release = resolve);
+        let lateAnswer = null;
+        await page.route('**/api/auth/session', async route => {
+            const response = await route.fetch();
+            lateAnswer ??= await response.json();
+            checked();
+            await released;
+            await route.fulfill({ response });
+        });
+        await page.route('**/api/gql', async route => {
+            await sessionChecked;
+            await route.continue();
+        });
         await page.goto(app + '/tournament/after-reject');
         await page.locator('.tournament-name').waitFor({ timeout: 15000 }).catch(() => { });
+        release();
+        await page.waitForTimeout(500);
         await loginIcon(page).waitFor({ timeout: 5000 }).catch(() => { });
         const shown = await page.locator('.tournament-name').innerText().catch(() => null);
         const used = gqlFrom(mark).map(r => r.authorization);
         const session = await api('/api/auth/session', { cookie });
-        report.refreshRejected = { wasLoggedIn, shown, used, cookieLeft: !!(await sessionCookie(context)), session: session.json, authorize: authorizeRequests.length, url: page.url() };
+        report.refreshRejected = { wasLoggedIn, lateAnswer, shown, used, cookieLeft: !!(await sessionCookie(context)), session: session.json, authorize: authorizeRequests.length, url: page.url() };
         check('a refused refresh logs out cleanly: the page still loads with the site token, shows "log in", and is not sent to start.gg',
-            wasLoggedIn && shown === 'Test Tourney' && used.at(-1) === `Bearer ${SITE_TOKEN}` && !report.refreshRejected.cookieLeft && session.json?.loggedIn === false
+            wasLoggedIn && lateAnswer?.loggedIn === true && shown === 'Test Tourney' && used.at(-1) === `Bearer ${SITE_TOKEN}` && !report.refreshRejected.cookieLeft && session.json?.loggedIn === false
             && await loginIcon(page).count() === 1 && authorizeRequests.length === 0 && page.url() === app + '/tournament/after-reject', report.refreshRejected);
         fake.refreshMode = 'ok';
         fake.expiresIn = 7 * 86400;
