@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { LoadingService } from './loading.service';
 import { RequestGate } from './request-gate';
 import { scoresFromDisplayScore, scoresInProgress } from './display-score';
+import { nameFinalRounds } from './final-rounds';
 import { generatePoolSets } from './generated-bracket';
 import { orderPhases } from './phase-order';
 import { MAX_POOL_SLICES, MAX_RESULT_EVENTS, MAX_SET_SCORES, SETS_PER_STANDING, attendeeDetailsQuery, attendeesQuery, eventOverviewQuery, eventPhasesQuery, phaseEntrantsQuery, phaseProgressionsQuery, phaseQuery, poolSeedsQuery, poolSetsQuery, poolSlicesQuery, seededAttendeesQuery, setDetailsQuery, setScoresQuery, tournamentLiteQuery, tournamentQuery, tournamentResultsQuery } from './startgg-queries';
@@ -505,6 +506,7 @@ export class StartggService {
             return data?.phaseGroup?.sets?.nodes ?? [];
         });
         await this.fillScores(nodes);
+        nameFinalRounds(nodes);
         this.rememberPool(phaseGroupId, this.phaseOfPool(phaseGroupId), nodes);
         return { nodes };
     }
@@ -557,6 +559,7 @@ export class StartggService {
                     return;
                 }
                 const sets = Array.from({ length: needed }, (_, i) => got.get(i + 1)).flat();
+                nameFinalRounds(sets);
                 this.rememberPool(pool, String(phaseId), sets);
                 onPool(pool, structuredClone(sets));
                 next++;

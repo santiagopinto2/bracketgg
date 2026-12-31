@@ -43,13 +43,23 @@ function poolSets(idBase) {
 // The same pool with a grand final reset that start.gg lists before the grand final, as it does in some
 // real pools. Played: Bravo, from the losers side, wins the grand final and Alpha the reset. Not played:
 // Alpha wins the grand final and the reset stays empty.
-function resetFirstSets(idBase, played) {
+//
+// `numbered`: start.gg names every winners round by its number, the reset too, and only the links between
+// sets say which is which (P+ Cashbox's Brawl Top 8, 2026-12-30).
+function resetFirstSets(idBase, played, numbered = false) {
     const sets = poolSets(idBase);
     const grandFinal = sets.pop();
     if (played) Object.assign(grandFinal, { winnerId: 2, slots: [slot(1, 1), slot(2, 3)] });
     const reset = { id: idBase + 7, round: 3, fullRoundText: 'Grand Final Reset', winnerId: played ? 1 : null,
         slots: played ? [slot(2, 1), slot(1, 3)] : [from(grandFinal.id, 1), from(grandFinal.id, 2)] };
-    return [...sets, reset, grandFinal];
+    const all = [...sets, reset, grandFinal];
+    if (numbered) {
+        const link = (set, ...links) => set.slots = set.slots.map((slot, i) => ({ ...slot, prereqType: 'set', prereqId: String(links[i][0]), prereqPlacement: links[i][1] }));
+        link(grandFinal, [idBase + 3, 1], [idBase + 5, 1]);
+        link(reset, [grandFinal.id, 1], [grandFinal.id, 2]);
+        for (const set of all) if (set.round > 0) set.fullRoundText = `Winners Round ${set.round}`;
+    }
+    return all;
 }
 
 // A 4-player single elimination pool with the semi-finals played and the final still empty. start.gg
@@ -1879,9 +1889,9 @@ try {
     // A grand final reset that start.gg lists before the grand final: a played one gets its own column
     // right of the grand final, and an unplayed one isn't drawn
     report.resetFirst = {};
-    for (const played of [true, false]) {
+    for (const [played, numbered] of [[true, false], [false, false], [true, true], [false, true]]) {
         const saved = setsOf[2001];
-        setsOf[2001] = resetFirstSets(100, played);
+        setsOf[2001] = resetFirstSets(100, played, numbered);
         const { context, page, quiet } = await openPage(browser);
         try {
             const errors = [];
@@ -1905,10 +1915,10 @@ try {
                 columns: [['Alpha vs Delta', 'Bravo vs Charlie'], ['Alpha vs Bravo'], ['Alpha vs Bravo'], ...(played ? [['Bravo vs Alpha']] : [])],
                 errors: [],
             };
-            const key = played ? 'played' : 'not played';
+            const key = (played ? 'played' : 'not played') + (numbered ? ', rounds named by number' : '');
             report.resetFirst[key] = got;
             check(`grand final reset listed first, ${key}: ${played ? 'drawn alone in a column right of the grand final' : 'not drawn'}`, JSON.stringify(got) === JSON.stringify(want), got);
-            await page.screenshot({ path: `e2e-out/reset-first-${played ? 'played' : 'not-played'}.png`, fullPage: true }).catch(() => { });
+            await page.screenshot({ path: `e2e-out/reset-first-${played ? 'played' : 'not-played'}${numbered ? '-numbered' : ''}.png`, fullPage: true }).catch(() => { });
         } finally {
             setsOf[2001] = saved;
             await context.close();
