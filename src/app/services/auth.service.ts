@@ -91,8 +91,10 @@ export class AuthService {
 
   // The server ended the session (start.gg refused the refresh token): show the visitor as logged out
   sessionEnded(): void {
-    if (!this.isAuthenticated()) return;
+    // Before the early return: the check sent when the page opened may still be on its way with
+    // "logged in", from just before the session ended
     this.generation++;
+    if (!this.isAuthenticated()) return;
     this.isAuthenticated.set(false);
     this.channel?.postMessage('logout');
   }
