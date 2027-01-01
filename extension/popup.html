@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Open in BracketGG</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <header>
+        <img src="icons/icon-48.png" width="24" height="24" alt="">
+        <span>BracketGG</span>
+    </header>
+    <main>
+        <button type="button" id="open" disabled>Open in BracketGG</button>
+        <p id="hint" hidden></p>
+        <button type="button" id="allow" hidden>Allow on start.gg</button>
+        <label class="setting">
+            <span class="setting-text">
+                <span class="setting-name">Always open in BracketGG</span>
+                <span class="setting-help">Tournament, event, bracket, and attendee links to start.gg open in BracketGG. Registration, checkout, and admin pages stay on start.gg.</span>
+            </span>
+            <input type="checkbox" role="switch" id="always">
+        </label>
+    </main>
+    <footer>
+        <a href="https://bracket.santiagopinto.dev" target="_blank" rel="noopener">bracket.santiagopinto.dev</a>
+    </footer>
+    <script src="links.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

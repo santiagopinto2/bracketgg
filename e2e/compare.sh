@@ -1,6 +1,7 @@
 #!/bin/sh
 # CI's checks, in four parts that run side by side as separate jobs (.github/workflows/ci.yml):
-#   sh e2e/compare.sh branch   unit-style checks (gql-cache, prefetch-plan, projection, startgg-link), this branch's build, e2e/api-calls.mjs, and e2e/auth.mjs
+#   sh e2e/compare.sh branch   unit-style checks (gql-cache, prefetch-plan, projection, startgg-link), this branch's build, e2e/api-calls.mjs, e2e/auth.mjs,
+#                              and the browser extension (e2e/extension.mjs, its zip, and web-ext lint)
 #   sh e2e/compare.sh main     the base branch's build through e2e/api-calls.mjs, as a report only
 #   sh e2e/compare.sh visual   both builds' screenshots, pixel for pixel (e2e/visual-diff.mjs)
 #   sh e2e/compare.sh live     the checks against the real start.gg, then a browser walk through real brackets
@@ -64,6 +65,9 @@ run_branch() {
   echo "projection: ok"
   node e2e/startgg-link.mjs > $out/startgg-link.json 2>&1 || { cat $out/startgg-link.json; echo "startgg-link tests failed"; exit 1; }
   echo "startgg-link: ok"
+  # The browser extension's link logic against the contract (e2e/fixtures/startgg-links.json); its browser part is further down
+  node e2e/extension.mjs --logic > $out/extension-logic.json 2>&1 || { cat $out/extension-logic.json; echo "extension link logic tests failed"; exit 1; }
+  echo "extension link logic: ok"
   build_branch
   node scripts/check-bundle.js dist/bracketgg/browser unused-in-browser || exit 1
   mkdir -p /tmp/leak && echo "const e={clientSecret:'not-the-placeholder'};" > /tmp/leak/main.js
@@ -85,6 +89,24 @@ run_branch() {
   echo "auth run exit: $auth"
   cat $out/auth.json; tail -20 $out/auth.err
   [ $auth -ne 0 ] && status=1
+
+  run_extension
+}
+
+# The browser extension (extension/): loaded in Chromium against fake start.gg and BracketGG pages, with
+# screenshots of the button and the popup in e2e-out/extension; then the zip for the stores, and Firefox's lint
+run_extension() {
+  node e2e/extension.mjs $out/extension > $out/extension.json 2> $out/extension.err
+  extension=$?
+  echo "extension run exit: $extension"
+  cat $out/extension.json; tail -20 $out/extension.err
+  [ $extension -ne 0 ] && status=1
+  sh scripts/extension-zip.sh $out/extension || { echo "extension zip failed"; status=1; }
+  npx --yes web-ext lint --source-dir extension > $out/extension-lint.log 2>&1
+  lint=$?
+  cat $out/extension-lint.log
+  echo "web-ext lint exit: $lint"
+  [ $lint -ne 0 ] && status=1
 }
 
 run_main() {
