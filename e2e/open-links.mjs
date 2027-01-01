@@ -327,7 +327,7 @@ export async function openLinkChecks({ browser, openPage, appUrl, check, report,
         check('open links: the manifest is linked from the page and served as application/manifest+json',
             linked === 'manifest.webmanifest' && answer.status() === 200 && type.startsWith('application/manifest+json'), { linked, status: answer.status(), type });
         check('open links: the manifest shares to /open with GET, as title, text, and url, and opens the site as an app',
-            same(manifest?.share_target, { action: '/open', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } })
+            same(manifest?.share_target, { action: '/open', method: 'GET', enctype: 'application/x-www-form-urlencoded', params: { title: 'title', text: 'text', url: 'url' } })
             && manifest?.name === 'BracketGG' && manifest?.start_url === '/' && manifest?.display === 'standalone', manifest);
         check('open links: the manifest\'s icons are PNGs of the sizes they claim: 192 and 512 px for any use, and a maskable 512',
             icons.length === 3 && icons.every(i => i.status === 200 && i.type === 'image/png' && i.size === i.sizes)
