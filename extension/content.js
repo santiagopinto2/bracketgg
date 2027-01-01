@@ -66,7 +66,8 @@
             -webkit-tap-highlight-color: transparent;
         }
         a:hover { background: #b91212; }
-        a:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+        /* Two rings, so one of them shows on any page color. The outline is for forced-colors modes. */
+        a:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 2px #fff, 0 0 0 5px #1c1e21; }
         svg { flex: none; width: 18px; height: 18px; }
     `;
 

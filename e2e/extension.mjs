@@ -243,9 +243,13 @@ async function browserChecks() {
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
         await page.mouse.move(5, 300);
-        const focused = await page.evaluate(() => document.activeElement?.id);
-        check('button: the keyboard reaches it', focused === 'bracketgg-open-host', focused);
-        await button(page).screenshot({ path: path.join(outDir, 'button-focus.png') });
+        const focused = await page.evaluate(() => {
+            const host = document.activeElement;
+            return { id: host?.id, ring: host?.shadowRoot ? getComputedStyle(host.shadowRoot.querySelector('a')).boxShadow : null, visible: !!host?.shadowRoot?.querySelector('a:focus-visible') };
+        });
+        check('button: the keyboard reaches it, and it shows a focus ring', focused.id === 'bracketgg-open-host' && focused.visible && /5px/.test(focused.ring ?? ''), focused);
+        const ringBox = await button(page).boundingBox();
+        await page.screenshot({ path: path.join(outDir, 'button-focus.png'), clip: { x: ringBox.x - 10, y: ringBox.y - 10, width: ringBox.width + 20, height: ringBox.height + 20 } });
 
         // Address changes without a reload
         const follow = async (name, to, wanted) => {
@@ -334,6 +338,9 @@ async function browserChecks() {
         await popup2.locator('#always').click();
         const saved = await until(() => popup2.evaluate(() => chrome.storage.local.get().then(s => s.alwaysOpen)), true);
         check('popup: turning the setting on saves it', saved === true, saved);
+        await sleep(400); // the switch slides
+        const switchColor = await popup2.evaluate(() => getComputedStyle(document.getElementById('always')).backgroundColor);
+        check('popup: the switch turns green when on', switchColor === 'rgb(0, 168, 0)', switchColor);
         await popup2.screenshot({ path: path.join(outDir, 'popup-other-site-on.png'), fullPage: true });
         await popup2.reload();
         check('popup: the setting is still on when the popup opens again', await until(() => popup2.locator('#always').isChecked(), true) === true);
