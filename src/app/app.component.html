@@ -69,8 +69,14 @@
                 </mat-nav-list>
             </div>
 
-            <!-- The bottom of the menu: the phone's login, then the credit -->
+            <!-- The bottom of the menu: the ways in from start.gg, the phone's login, then the credit -->
             <div class="sidenav-bottom">
+            <!-- How to get here from a start.gg page: the bookmark button, the share menu, and pasting -->
+            <mat-nav-list class="sidenav-open">
+                <a mat-list-item routerLink="/open" routerLinkActive="open-active" class="menu-open" (click)="closeSidenav()">
+                    <span class="sidenav-account-item"><mat-icon>link</mat-icon>Open from start.gg</span>
+                </a>
+            </mat-nav-list>
             @if (!isLarge) {
             <mat-nav-list class="sidenav-account">
                 @if (authService.isAuthenticated()) {

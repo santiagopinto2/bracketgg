@@ -11,6 +11,7 @@ import { chromium, webkit, devices } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { attendeeAnswer, attendeeChecks, attendeeEventPhases, attendeeKind, attendeeTournament } from './attendees.mjs';
 import { handleAt, scriptedDrag, scrollBehind, sheetPane, touchDrag, touchMoves, watchTouchMoves } from './touch-drag.mjs';
+import { openLinkChecks } from './open-links.mjs';
 import { tournamentPageChecks, tournamentPageKind, tournamentPageTournament, tournamentResultsAnswer } from './tournament-page.mjs';
 
 const appUrl = process.argv[2] ?? 'http://localhost:4300';
@@ -3239,6 +3240,9 @@ try {
 
     // 26. The tournament page: results, events, schedule, and tournaments that are small, upcoming, or live (e2e/tournament-page.mjs)
     await tournamentPageChecks({ browser, openPage, appUrl, check, report, count, devices });
+
+    // 27. From a start.gg page to the same page here: /open, the paste and bookmark buttons, the Event Link box, and the manifest (e2e/open-links.mjs)
+    await openLinkChecks({ browser, openPage, appUrl, check, report, devices });
 } finally {
     await browser.close();
 }

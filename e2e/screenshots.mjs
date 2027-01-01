@@ -37,6 +37,8 @@ const shots = eventPath => ({
     // The end of a bracket
     'bracket-end': { path: eventPath + '/1001', act: page => page.locator('mat-sidenav-content').evaluate(el => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })) },
     privacy: { path: '/privacy' },
+    // How to open start.gg links here (e2e/open-links.mjs takes the whole page, and an iPhone's)
+    open: { path: '/open' },
     // The Attendees page: every event, one event in seed order, and an attendee's dialog
     attendees: { path: '/tournament/att-tourney/attendees' },
     'attendees-event': { path: '/tournament/att-tourney/attendees?event=solo-cup' },

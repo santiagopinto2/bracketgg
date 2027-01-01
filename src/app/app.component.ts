@@ -73,7 +73,8 @@ export class AppComponent implements AfterViewInit {
         // Read on every navigation, so the first one after a refresh is the one that gets nothing
         const remembered = rememberedArrival();
 
-        if (url.includes('/tournament')) {
+        // Only a tournament's own pages: /open?url=<a start.gg link> has "/tournament" in it too
+        if (url.startsWith('/tournament')) {
             let tourneySlug = url.slice(12);
 
             if (tourneySlug.length > 0 && (this.tournament.event || tourneySlug.includes('/event/') || !`tournament/${tourneySlug}`.includes(this.tournament.slug))) {

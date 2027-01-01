@@ -138,6 +138,20 @@
     border-top: 1px solid var(--divider);
 }
 
+// The entry to /open, above the phone's login
+.sidenav-open {
+    flex-shrink: 0;
+    width: 250px;
+    padding: 4px 0;
+    border-top: 1px solid var(--divider);
+}
+
+// The page that is open
+.menu-open.open-active {
+    background: var(--surface-hover);
+    box-shadow: inset 3px 0 0 var(--brand);
+}
+
 // A list item that is a button: without the browser's own button look
 .sidenav-account button {
     width: 100%;

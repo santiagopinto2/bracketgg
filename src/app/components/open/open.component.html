@@ -1,0 +1,68 @@
+<article class="open">
+    <h1>Open start.gg links here</h1>
+    <p class="open-lead">BracketGG uses the same addresses as start.gg, so any tournament, event, bracket, or attendees page can open here.</p>
+
+    @if (badLink()) {
+    <p class="open-bad" role="alert">That link isn't a start.gg tournament page. Try another one below.</p>
+    }
+
+    @for (way of first; track way) {
+    <section class="open-card" [attr.data-way]="way">
+        <ng-container [ngTemplateOutlet]="way === 'paste' ? paste : way === 'bookmark' ? bookmark : way === 'android' ? android : iphone"></ng-container>
+    </section>
+    }
+
+    @if (rest.length) {
+    <h2 class="open-rest-title">Other devices</h2>
+    @for (way of rest; track way) {
+    <details class="open-more" [attr.data-way]="way">
+        <summary>{{ restTitle[way] }}</summary>
+        <div class="open-more-body">
+            <ng-container [ngTemplateOutlet]="way === 'bookmark' ? bookmark : way === 'android' ? android : iphone"></ng-container>
+        </div>
+    </details>
+    }
+    }
+</article>
+
+<ng-template #paste>
+    <h2>Paste a link</h2>
+    <p>Copy the start.gg page's link, then {{ device === 'computer' ? 'click' : 'tap' }} the button.</p>
+    <app-paste-link></app-paste-link>
+</ng-template>
+
+<ng-template #bookmark>
+    <h2>Bookmark button</h2>
+    <p>Drag this button to your bookmarks bar. Clicked on a start.gg tournament page, it opens the same page here.</p>
+    <!-- The bookmark takes this text as its name -->
+    <a class="open-bookmarklet" [href]="bookmarklet" (click)="explainDrag($event)">Open in BracketGG</a>
+    @if (dragHint()) {
+    <p class="open-hint" role="status">Clicking it here does nothing. Drag it to your bookmarks bar, then click it on a start.gg page.</p>
+    }
+    <ol>
+        <li>If the bookmarks bar is hidden, show it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> (<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> on a Mac).</li>
+        <li>Drag the "Open in BracketGG" button onto the bar.</li>
+        <li>On a start.gg tournament, event, or bracket page, click the bookmark. Back returns to start.gg.</li>
+    </ol>
+</ng-template>
+
+<ng-template #android>
+    <h2>Android share menu</h2>
+    <ol>
+        <li>Open BracketGG in Chrome.</li>
+        <li>Tap the three dots, then "Add to Home screen", then "Install".</li>
+        <li>On a start.gg page, tap Share, then BracketGG.</li>
+    </ol>
+</ng-template>
+
+<ng-template #iphone>
+    <h2>iPhone share menu</h2>
+    @if (shortcutUrl) {
+    <ol>
+        <li><a [href]="shortcutUrl" target="_blank" rel="noopener">Get the "Open in BracketGG" shortcut</a>, then tap "Add Shortcut".</li>
+        <li>On a start.gg page, tap Share, then "Open in BracketGG".</li>
+    </ol>
+    } @else {
+    <p>Websites can't join an iPhone's share menu. Copy the start.gg page's link, open BracketGG, and tap "Paste link".</p>
+    }
+</ng-template>

@@ -2,5 +2,8 @@
     <mat-form-field style="width: 100%">
         <mat-label>Event Link</mat-label>
         <input formControlName="url" matInput>
+        @if (url.hasError('link')) {
+        <mat-error>Not a start.gg tournament link.</mat-error>
+        }
     </mat-form-field>
 </form>

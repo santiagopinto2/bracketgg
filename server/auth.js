@@ -96,13 +96,15 @@ function createAuth({
     }
 
     // The session behind this request with a usable token, refreshed if needed. Ends the session
-    // (cookie and x-session: ended) when start.gg refused its refresh token.
-    async function freshSession(req, res, { force = false } = {}) {
+    // (cookie and x-session: ended) when start.gg refused its refresh token. `tellGone` says "ended" for
+    // a session that is already gone too: another request ended it while this one was on its way.
+    async function freshSession(req, res, { force = false, tellGone = false } = {}) {
         const id = sessionId(req);
         if (!id) return null;
         const session = sessions.get(id);
         if (!session) {
             clearCookie(res);
+            if (tellGone) res.set('x-session', 'ended');
             return null;
         }
         if (force || session.expiresAt - now() < REFRESH_EARLY_MS) {
@@ -123,14 +125,14 @@ function createAuth({
     // start.gg answered 401 to this one.
     async function tokenFor(req, res) {
         const site = siteToken ? { kind: 'site', authorization: `Bearer ${siteToken}` } : null;
-        const found = await freshSession(req, res);
+        const found = await freshSession(req, res, { tellGone: true });
         if (!found) return site;
         return {
             kind: 'user',
             authorization: `Bearer ${found.session.access}`,
             onUnauthorized: async () => {
                 if (res.headersSent) return site;
-                const again = await freshSession(req, res, { force: true });
+                const again = await freshSession(req, res, { force: true, tellGone: true });
                 return again ? { kind: 'user', authorization: `Bearer ${again.session.access}` } : site;
             },
         };

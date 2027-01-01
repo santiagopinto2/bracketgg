@@ -1,0 +1,37 @@
+:host {
+    display: block;
+}
+
+.home {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 48px 24px 32px;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+h1 {
+    margin: 0 0 8px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+p {
+    margin: 0 0 18px;
+    color: var(--text-muted);
+}
+
+.home-more {
+    margin: 22px 0 0;
+
+    a {
+        color: var(--link);
+    }
+}
+
+@media (max-width: 598px) {
+    .home {
+        padding: 28px 16px 24px;
+    }
+}

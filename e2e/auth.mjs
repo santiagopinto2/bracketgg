@@ -32,6 +32,7 @@ const fake = {
     refreshMode: 'ok', // 'ok' | 'reject' | 'down'
     validRefresh: new Set(),
     revoked: new Set(), // access tokens start.gg answers 401 to
+    before401: null, // { slug, wait }: a 401 about this tournament waits for wait()
 };
 const tokens = () => {
     const n = ++fake.issued;
@@ -44,7 +45,9 @@ const fakeServer = createServer(async (req, res) => {
     const body = await readBody(req);
     if (req.url === '/gql/alpha') {
         fake.gql.push({ authorization: req.headers.authorization, query: body.query, variables: body.variables });
-        if (fake.revoked.has(req.headers.authorization)) return send(res, 401, { message: 'Invalid authentication token' });
+        const refused = fake.revoked.has(req.headers.authorization);
+        if (refused && fake.before401?.slug === body.variables?.slug) await fake.before401.wait();
+        if (refused) return send(res, 401, { message: 'Invalid authentication token' });
         if (body.query.includes('tournament(slug')) return send(res, 200, { data: { tournament: {
             images: [], rules: null, id: 1, name: 'Test Tourney', slug: `tournament/${body.variables?.slug}`, venueAddress: null,
             startAt: 1794000000, primaryContact: null, primaryContactType: null, events: [] } } });
@@ -315,9 +318,15 @@ try {
         await page.goto(app + '/tournament/still-logged-in');
         await logoutIcon(page).waitFor({ timeout: 10000 }).catch(() => { });
         const wasLoggedIn = await logoutIcon(page).count() === 1;
+        // Nothing of this page's may still be on its way when the token stops working
+        await page.locator('.tournament-name').waitFor({ timeout: 15000 }).catch(() => { });
         fake.refreshMode = 'reject';
         fake.revoked.add('Bearer user-access-5');
         const mark = fake.gql.length;
+        // Another tab's request ends the session while this page's own is waiting for start.gg, so this
+        // page's 401 finds the session already gone. It must still hear that the session ended.
+        let otherTab = null;
+        fake.before401 = { slug: 'after-reject', wait: () => otherTab ??= api('/api/gql', { method: 'POST', cookie, body: { query: Q.tournamentQuery, variables: { slug: 'other-tab' } } }) };
         // The slowest order: the page's session check is answered "logged in" before start.gg refuses the
         // token, and that answer reaches the page only after the refusal has
         let checked, release;
@@ -342,9 +351,11 @@ try {
         const shown = await page.locator('.tournament-name').innerText().catch(() => null);
         const used = gqlFrom(mark).map(r => r.authorization);
         const session = await api('/api/auth/session', { cookie });
-        report.refreshRejected = { wasLoggedIn, lateAnswer, shown, used, cookieLeft: !!(await sessionCookie(context)), session: session.json, authorize: authorizeRequests.length, url: page.url() };
+        const otherTabTold = (await otherTab)?.headers.get('x-session') ?? null;
+        fake.before401 = null;
+        report.refreshRejected = { wasLoggedIn, otherTabTold, loginShown: await loginIcon(page).count(), lateAnswer, shown, used, cookieLeft: !!(await sessionCookie(context)), session: session.json, authorize: authorizeRequests.length, url: page.url() };
         check('a refused refresh logs out cleanly: the page still loads with the site token, shows "log in", and is not sent to start.gg',
-            wasLoggedIn && lateAnswer?.loggedIn === true && shown === 'Test Tourney' && used.at(-1) === `Bearer ${SITE_TOKEN}` && !report.refreshRejected.cookieLeft && session.json?.loggedIn === false
+            wasLoggedIn && otherTabTold === 'ended' && lateAnswer?.loggedIn === true && shown === 'Test Tourney' && used.at(-1) === `Bearer ${SITE_TOKEN}` && !report.refreshRejected.cookieLeft && session.json?.loggedIn === false
             && await loginIcon(page).count() === 1 && authorizeRequests.length === 0 && page.url() === app + '/tournament/after-reject', report.refreshRejected);
         fake.refreshMode = 'ok';
         fake.expiresIn = 7 * 86400;

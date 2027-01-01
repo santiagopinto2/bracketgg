@@ -24,7 +24,8 @@ const decodeEntities = text => text.replace(/&quot;/g, '"').replace(/&#39;/g, "'
 // event handlers (the build's onload that switches the stylesheet on) are allowed by their hashes;
 // no other script runs. Material and the build's inlined critical CSS need inline styles. The only
 // frame is the set dialog's video, YouTube's player from its no-cookie address; its thumbnail
-// (i.ytimg.com) is one of the https images.
+// (i.ytimg.com) is one of the https images. The web app manifest and its icons are the site's own
+// files, which default-src allows (there is no manifest-src).
 function contentSecurityPolicy(html) {
     const scripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => sha256(m[1]));
     const handlers = [...html.matchAll(/<[^>]+?\son[a-z]+=(?:"([^"]*)"|'([^']*)')/gi)].map(m => sha256(decodeEntities(m[1] ?? m[2])));
@@ -103,6 +104,8 @@ function staticApp(express, staticDir) {
         index: false,
         setHeaders(res, file) {
             const name = path.basename(file);
+            // The web app manifest's own type, whatever the server's list of types says
+            if (name.endsWith('.webmanifest')) res.type('application/manifest+json');
             if (/-[A-Z0-9]{8,}\.(js|css)$/.test(name) || file.includes(`${path.sep}media${path.sep}`)) res.set('cache-control', 'public, max-age=31536000, immutable');
             else res.set('cache-control', 'public, max-age=3600');
         },
