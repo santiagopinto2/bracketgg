@@ -51,6 +51,13 @@ jobs:
           name: app-branch
           path: /tmp/app-branch
           retention-days: 7
+      # The browser extension's zip, as the stores take it (scripts/extension-zip.sh)
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.part == 'branch'
+        with:
+          name: extension
+          path: e2e-out/extension/*.zip
+          if-no-files-found: error
 
   # The build the live site deploys: ~/ops/bin/bracketgg-build downloads this artifact for main's head commit
   dist:
