@@ -1,0 +1,16 @@
+[
+  { "link": "https://www.start.gg/tournament/port-priority-dx/event/melee-singles/brackets/2345/6789", "path": "/tournament/port-priority-dx/event/melee-singles/brackets/2345/6789" },
+  { "link": "https://www.start.gg/tournament/port-priority-dx/event/melee-singles/brackets/2345/6789/?tab=sets#top", "path": "/tournament/port-priority-dx/event/melee-singles/brackets/2345/6789" },
+  { "link": "https://start.gg/tournament/port-priority-dx/details", "path": "/tournament/port-priority-dx/details" },
+  { "link": "https://www.smash.gg/tournament/genesis-x", "path": "/tournament/genesis-x" },
+  { "link": "http://www.start.gg/tournament/genesis-x/attendees", "path": "/tournament/genesis-x/attendees" },
+  { "link": "https://www.start.gg/", "path": null },
+  { "link": "https://www.start.gg/tournament/", "path": null },
+  { "link": "https://www.start.gg/user/abc123", "path": null },
+  { "link": "https://www.start.gg/admin/tournament/genesis-x/brackets", "path": null },
+  { "link": "https://notstart.gg/tournament/genesis-x", "path": null },
+  { "link": "https://www.start.gg.evil.example/tournament/genesis-x", "path": null },
+  { "link": "https://evil.example/?u=https://www.start.gg/tournament/genesis-x", "path": null },
+  { "link": "javascript:alert(1)//start.gg/tournament/x", "path": null },
+  { "link": "", "path": null }
+]

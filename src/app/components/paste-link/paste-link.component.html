@@ -1,0 +1,12 @@
+<button type="button" class="paste-button" (click)="paste()">
+    <mat-icon aria-hidden="true">content_paste</mat-icon>
+    <span>Paste link</span>
+</button>
+<form #form class="paste-form" [hidden]="!manual()" (submit)="submit($event)">
+    <input #box class="paste-box" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+        aria-label="start.gg link" placeholder="https://www.start.gg/tournament/..." (paste)="pasted($event)">
+    <button type="submit" class="paste-open">Open</button>
+</form>
+@if (message()) {
+<p class="paste-message" role="alert">{{ message() }}</p>
+}

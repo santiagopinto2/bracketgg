@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The same icon for Android to cut to its own shape: the red fills the square and the lines stay
+       inside the middle 80%. PNG: rsvg-convert -w 512 icon-maskable.svg -o icon-maskable-512.png -->
+  <rect width="512" height="512" fill="#f21a1a"/>
+  <path d="M154 176h102v160H154M256 256h102" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

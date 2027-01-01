@@ -1,7 +1,8 @@
 import { Component, EventEmitter, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
+import { enteredPath } from '../../services/startgg-link';
 import { MatInput } from '@angular/material/input';
 
 @Component({
@@ -9,7 +10,7 @@ import { MatInput } from '@angular/material/input';
     templateUrl: './search.component.html',
     styleUrls: ['./search.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [FormsModule, ReactiveFormsModule, MatFormField, MatLabel, MatInput]
+    imports: [FormsModule, ReactiveFormsModule, MatFormField, MatLabel, MatError, MatInput]
 })
 export class SearchComponent {
 
@@ -22,8 +23,18 @@ export class SearchComponent {
 
     constructor(private router: Router) { }
 
+    // Takes a start.gg link, a link to this site, or a bare "tournament/..." path, and says so when the
+    // text is none of them. The error goes away at the next change to the text.
     submit() {
-        this.router.navigate(['/tournament' + this.url.value.slice(this.url.value.indexOf('tournament') + 10)]);
+        const text = this.url.value ?? '';
+        if (!text.trim()) return;
+        const path = enteredPath(text, [location.host]);
+        if (!path) {
+            this.url.setErrors({ link: true });
+            this.url.markAsTouched();
+            return;
+        }
+        this.router.navigateByUrl(path);
         this.submitted.emit();
     }
 }
