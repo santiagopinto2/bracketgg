@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { PasteLinkComponent } from '../paste-link/paste-link.component';
-import { bookmarkletHref, deviceOf, shortcutLink } from '../../services/startgg-link';
+import { BOOKMARK_FILE_NAME, bookmarkFile, bookmarkletHref, deviceOf, shortcutLink } from '../../services/startgg-link';
 import { IPHONE_SHORTCUT_URL } from './iphone-shortcut';
 
 type Way = 'paste' | 'bookmark' | 'android' | 'iphone';
@@ -44,9 +44,22 @@ export class OpenComponent {
         this.bookmarklet = sanitizer.bypassSecurityTrustUrl(bookmarkletHref(location.origin));
     }
 
-    // A click here would only open the home page: the button is for dragging
+    // A click here would only open the home page in another tab: the button is for dragging
     explainDrag(event: Event) {
         event.preventDefault();
         this.dragHint.set(true);
+    }
+
+    // The same bookmark as a file to import, which gives it the site's icon: made here, since it
+    // holds this site's own address, and saved through a link that lives only for the click
+    downloadBookmark() {
+        const url = URL.createObjectURL(new Blob([bookmarkFile(location.origin)], { type: 'text/html' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = BOOKMARK_FILE_NAME;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
     }
 }

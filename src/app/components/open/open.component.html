@@ -42,8 +42,22 @@
     <ol>
         <li>If the bookmarks bar is hidden, show it with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> (<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> on a Mac).</li>
         <li>Drag the "Open in BracketGG" button onto the bar.</li>
-        <li>On a start.gg tournament, event, or bracket page, click the bookmark. Back returns to start.gg.</li>
+        <li>On a start.gg tournament, event, or bracket page, click the bookmark. The same page opens here in a new tab.</li>
     </ol>
+    <div class="open-icon">
+        <h3>Want the BracketGG icon on it?</h3>
+        <p>A dragged bookmark gets a plain globe. Import the bookmark from a file instead, and it comes with the icon.</p>
+        <button type="button" class="open-download" (click)="downloadBookmark()">
+            <img src="assets/icons/icon.svg" alt="" width="18" height="18">
+            Download the bookmark
+        </button>
+        <ol>
+            <li>In Chrome, open the bookmark manager: the three dots, "Bookmarks and lists", then "Bookmark manager".</li>
+            <li>Click the manager's own three dots, then "Import bookmarks", and pick the downloaded file.</li>
+            <li>If it lands in an "Imported" folder, drag it from there onto the bar.</li>
+        </ol>
+        <p class="open-note">Edge and Firefox import the same file from their bookmark managers.</p>
+    </div>
 </ng-template>
 
 <ng-template #android>

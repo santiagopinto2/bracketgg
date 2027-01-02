@@ -80,12 +80,37 @@ export function enteredPath(text: string, ownHosts: string[] = []): string | nul
 }
 
 // The bookmark button's link. Clicked on a start.gg tournament page it opens the same path on `origin`
-// in the same tab, so Back returns to start.gg; on any other page it opens the home page. It follows
-// the same two patterns as the parser above.
+// in a new tab, and start.gg stays open in its own; on any other page it opens the home page. Where
+// the browser refuses the new tab, the page opens in the same one. A browser runs a bookmark like this
+// only on a plain click (Chrome ignores a middle click and Ctrl+click on one, measured 2027-01-01), so
+// the new tab is the code's doing. It follows the same two patterns as the parser above.
 export function bookmarkletHref(origin: string): string {
-    const code = `(function(){var l=location,p=l.pathname.replace(/\\/+$/,"");`
-        + `l.href=${JSON.stringify(origin)}+(/^https?:$/.test(l.protocol)&&new RegExp(${JSON.stringify(HOST_PATTERN)}).test(l.hostname)&&new RegExp(${JSON.stringify(PATH_PATTERN)}).test(p)?p:"/")})()`;
+    const code = `(function(){var l=location,p=l.pathname.replace(/\\/+$/,""),`
+        + `u=${JSON.stringify(origin)}+(/^https?:$/.test(l.protocol)&&new RegExp(${JSON.stringify(HOST_PATTERN)}).test(l.hostname)&&new RegExp(${JSON.stringify(PATH_PATTERN)}).test(p)?p:"/");`
+        + `window.open(u)||(l.href=u)})()`;
     return `javascript:${encodeURIComponent(code)}`;
+}
+
+// The site's icon at 32px (src/assets/icons/icon.svg through rsvg-convert), for the bookmark file
+const BOOKMARK_ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAABz0lEQVRYhdWXsU4bQRCGvxkbGvvcBQMWDXHCK1DwBlAmlpCoXNGY56B3Q5OOJsiiCSmhoOIZUBAFOiMjJMTZpyhgdlIEWwj5YnQ+Z5VPump29v93ZnWjFV7QLZfnnOoOIusCH4AC2RAbnGP2XZ1rBp3OzSAgQ/FK5bOZfQGCjEST6IpIPQjD1tDAs/jXl4amjIlILQjDlnTL5TnL5X4w/ZO/JhLnqupUdzyIA5ScakNFZMOD+IANBd77UheoKlD0ZQAI8kmRmVqN2UYDcrnk9KcnHppNHg8OUjuQaHHRRgUKJyfoysrYDdzlJfHaWmoDiRV42Nv7awW0UoF8/s83AYkVGEfh7AxdWsJdXRGvrqY2oKkzM8K7gckaCEixyMzWVvKCOKZ/fIxF0ej8Se/AW+ifnvJzc3Nk7P9vgd3d8Wt3N3nBcwumZ6DX43F/P3W+9xZ4N5B6GOnCwnQNzG5vo8vL43fo96djYNwwAobjeBJS/4iyQoGuR/1IDS58qRtcKGZHvgwA33w+TO6Bqgadzo2I1IF/eRlNzOqldvtWAYIwbIlIDRg9tLPlXsw+BdfXh/DqMdqdn3/nVBsK6wYfye7N0BM4d3Ak0Cy127eDwG82PJ8dP7pUxAAAAABJRU5ErkJggg==';
+export const BOOKMARK_FILE_NAME = 'bracketgg-bookmark.html';
+
+// The bookmark as a file a browser's bookmark manager imports (the Netscape bookmark format every
+// browser reads). A bookmark dragged from a page never has an icon, since its address isn't a page;
+// one that is imported keeps the file's ICON (Chrome 153, measured 2027-01-01). The folder line puts
+// it on the bookmarks bar. encodeURIComponent leaves nothing in the address that an attribute can't hold.
+export function bookmarkFile(origin: string): string {
+    return `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+<TITLE>Bookmarks</TITLE>
+<H1>Bookmarks</H1>
+<DL><p>
+<DT><H3 ADD_DATE="1700000000" LAST_MODIFIED="1700000000" PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>
+<DL><p>
+<DT><A HREF="${bookmarkletHref(origin)}" ICON="${BOOKMARK_ICON}">Open in BracketGG</A>
+</DL><p>
+</DL><p>
+`;
 }
 
 // The visitor's device, for which way of opening links /open puts first. An iPad counts as an
