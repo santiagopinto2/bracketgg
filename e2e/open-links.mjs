@@ -2,7 +2,7 @@
 // off-site links, the "Paste link" button with the clipboard granted, refused, and missing, the bookmark
 // button's code run on faked start.gg pages, the Event Link box, and the web app manifest.
 // Saves /open in both themes on a computer, an Android phone, and an iPhone to e2e-out/open-links/.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const bracketLink = 'https://www.start.gg/tournament/test-tourney/event/test-event/brackets/1001/2001';
@@ -168,17 +168,39 @@ export async function openLinkChecks({ browser, openPage, appUrl, check, report,
         out.bookmark.clicks = [];
         for (const [from, path] of clicks) {
             await page.goto(from);
-            await page.evaluate(link => { location.href = link; }, href).catch(() => { });
-            const there = await arrived(page, appUrl, path);
-            const at = pathOf(page, appUrl);
-            await page.goBack();
-            await page.waitForURL(from, { timeout: 5000 }).catch(() => { });
-            out.bookmark.clicks.push({ from, want: path, there, at, back: page.url() });
+            const [tab] = await Promise.all([
+                context.waitForEvent('page', { timeout: 8000 }).catch(() => null),
+                page.evaluate(link => { location.href = link; }, href).catch(() => { }),
+            ]);
+            const there = !!tab && await arrived(tab, appUrl, path);
+            const at = tab ? pathOf(tab, appUrl) : null;
+            await tab?.close();
+            out.bookmark.clicks.push({ from, want: path, there, at, stayed: page.url(), tabs: context.pages().length });
         }
-        check('open links: clicked on a start.gg tournament page the bookmark opens the same path here in the same tab, and Back returns to start.gg',
-            out.bookmark.clicks.slice(0, 3).every(c => c.there && c.back === c.from), out.bookmark.clicks.slice(0, 3));
-        check('open links: clicked on any other page the bookmark opens the home page',
-            out.bookmark.clicks.slice(3).every(c => c.there && c.at === '/'), out.bookmark.clicks.slice(3));
+        check('open links: clicked on a start.gg tournament page the bookmark opens the same path here in a new tab, and start.gg stays open in its own',
+            out.bookmark.clicks.slice(0, 3).every(c => c.there && c.stayed === c.from && c.tabs === 1), out.bookmark.clicks.slice(0, 3));
+        check('open links: clicked on any other page the bookmark opens the home page in a new tab',
+            out.bookmark.clicks.slice(3).every(c => c.there && c.at === '/' && c.stayed === c.from), out.bookmark.clicks.slice(3));
+
+        // Where the browser refuses the new tab, the page opens in the same one
+        await page.goto(clicks[0][0]);
+        await page.evaluate(() => { window.open = () => null; });
+        await page.evaluate(link => { location.href = link; }, href).catch(() => { });
+        out.bookmark.refused = { there: await arrived(page, appUrl, clicks[0][1]), at: pathOf(page, appUrl), tabs: context.pages().length };
+        check('open links: where the browser refuses the new tab, the bookmark opens the page in the same tab', out.bookmark.refused.there && out.bookmark.refused.tabs === 1, out.bookmark.refused);
+
+        // The same bookmark as a file to import, for its icon
+        await page.goto(appUrl + '/open');
+        await quiet(600);
+        const [download] = await Promise.all([
+            page.waitForEvent('download', { timeout: 8000 }).catch(() => null),
+            page.locator('button.open-download').click(),
+        ]);
+        const saved = download ? readFileSync(await download.path(), 'utf8') : '';
+        out.bookmark.file = { name: download?.suggestedFilename() ?? null, text: saved.slice(0, 400) };
+        check('open links: "Download the bookmark" saves a bookmark file with the button\'s own link and an icon',
+            out.bookmark.file.name === 'bracketgg-bookmark.html' && saved.startsWith('<!DOCTYPE NETSCAPE-Bookmark-file-1>') && saved.includes(`<A HREF="${href}" ICON="data:image/png;base64,`)
+            && pathOf(page, appUrl) === '/open', out.bookmark.file);
         await context.close();
     });
 

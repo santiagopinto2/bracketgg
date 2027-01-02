@@ -3,7 +3,7 @@
 // Link box's reading, and the bookmark button's code run with each link as the page it is clicked on.
 // Usage: node e2e/startgg-link.mjs   Prints a JSON report and exits 1 if a check fails. Needs Node 22.18+.
 import { readFileSync } from 'node:fs';
-const { startggPath, findStartggPath, sharedPath, enteredPath, bookmarkletHref, deviceOf, shortcutLink } = await import('../src/app/services/startgg-link.ts');
+const { startggPath, findStartggPath, sharedPath, enteredPath, bookmarkletHref, bookmarkFile, deviceOf, shortcutLink } = await import('../src/app/services/startgg-link.ts');
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/startgg-links.json', import.meta.url)));
 const report = { checks: [] };
@@ -72,17 +72,28 @@ const wrong = (cases, read) => cases.map(({ link, path }) => [link, read(link), 
     const origin = 'https://bracket.example';
     const href = bookmarkletHref(origin);
     const code = decodeURIComponent(href.slice('javascript:'.length));
-    const clickedOn = link => {
+    const clickedOn = (link, blocked = false) => {
         let at;
         try { at = new URL(link); } catch { return 'not a page'; }
         const location = { protocol: at.protocol, hostname: at.hostname, pathname: at.pathname, href: at.href };
-        new Function('location', code)(location);
-        return location.href;
+        const opened = [];
+        // A browser that opens the tab answers with its window, one that refuses with null
+        new Function('location', 'window', code)(location, { open: url => { opened.push(url); return blocked ? null : {}; } });
+        return blocked ? location.href : opened.length === 1 && location.href === at.href ? opened[0] : `opened ${JSON.stringify(opened)}, and the page went to ${location.href}`;
     };
     const pages = fixture.filter(({ link }) => /^https?:/.test(link));
     const bad = pages.map(({ link, path }) => [link, clickedOn(link), origin + (path ?? '/')]).filter(([, got, want]) => got !== want);
-    check(`the bookmark button opens the same path from each of the fixture's ${pages.length} pages, and the home page from the rest`,
+    check(`the bookmark button opens the same path in a new tab from each of the fixture's ${pages.length} pages, the home page from the rest, and leaves the page it was clicked on`,
         href.startsWith('javascript:') && pages.length >= 11 && bad.length === 0 && clickedOn('https://example.com/tournament/x') === origin + '/', { bad, code });
+    const blockedBad = pages.map(({ link, path }) => [link, clickedOn(link, true), origin + (path ?? '/')]).filter(([, got, want]) => got !== want);
+    check('where the browser refuses the new tab, the bookmark button opens the page in the same tab', blockedBad.length === 0, blockedBad);
+    // The file to import: the same link, on the bookmarks bar, with a PNG icon
+    const file = bookmarkFile(origin);
+    const entry = file.match(/<DT><A HREF="([^"]*)" ICON="(data:image\/png;base64,[A-Za-z0-9+\/=]+)">Open in BracketGG<\/A>/);
+    const png = entry ? Buffer.from(entry[2].split(',')[1], 'base64') : Buffer.alloc(0);
+    check('the bookmark file is a bookmarks bar folder holding the button\'s link with a 32px PNG icon',
+        file.startsWith('<!DOCTYPE NETSCAPE-Bookmark-file-1>') && /<H3 [^>]*PERSONAL_TOOLBAR_FOLDER="true"/.test(file) && entry?.[1] === href && !/[<>&"\s]/.test(href)
+        && png.subarray(1, 4).toString() === 'PNG' && png.readUInt32BE(16) === 32 && png.readUInt32BE(20) === 32, { file: file.slice(0, 700), size: png.length });
     check('the bookmark button\'s code is one expression with the origin quoted', code.startsWith('(function(){') && code.endsWith('})()')
         && bookmarkletHref('https://a"b').includes(encodeURIComponent('"https://a\\"b"')), code);
 }

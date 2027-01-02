@@ -117,6 +117,51 @@ kbd {
     line-height: 1.45;
 }
 
+// The second way to get the bookmark, under the steps of the first
+.open-icon {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--surface-border);
+
+    h3 {
+        margin: 0 0 4px;
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+}
+
+.open-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-bottom: 14px;
+    padding: 0 16px;
+    border: 1px solid var(--tag-border);
+    border-radius: 8px;
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+
+    img {
+        border-radius: 4px;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--surface-text);
+        outline-offset: 2px;
+    }
+}
+
+.open-note {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--surface-text-muted);
+}
+
 .open-rest-title {
     margin: 28px 0 10px;
     font-size: 0.8rem;
